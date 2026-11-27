@@ -12,9 +12,9 @@ document.body.appendChild(cursor);
 // ----- Settings (change these to tune) -----
 const SMOOTH = 0.35;      // smaller = smoother but slower
 const MARGIN = 0.2;       // use the middle part of camera view to reach screen edges
-const PINCH_ON = 0.30;    // pinch starts below this
-const PINCH_OFF = 0.50;   // pinch ends above this
-const SCROLL_SPEED = 20;  // pixels per frame
+const PINCH_ON = 0.35;    // pinch starts below this
+const PINCH_OFF = 0.55;   // pinch ends above this
+const SCROLL_SPEED = 25;  // pixels per frame
 
 let sx = null, sy = null;
 let tapOn = false, downOn = false, upOn = false;
@@ -31,6 +31,20 @@ function clickAt(x, y) {
   if (!el) return;
   if (el.click) el.click();
   else el.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
+}
+
+// Scroll the scrollable box under the cursor, or the whole page
+function scrollPage(dy, x, y) {
+  let el = document.elementFromPoint(x, y);
+  while (el && el !== document.body && el !== document.documentElement) {
+    const oy = getComputedStyle(el).overflowY;
+    if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight) {
+      el.scrollTop += dy;
+      return;
+    }
+    el = el.parentElement;
+  }
+  (document.scrollingElement || document.documentElement).scrollTop += dy;
 }
 
 function onResults(results) {
@@ -61,8 +75,9 @@ function onResults(results) {
   // Scroll: thumb + middle finger = down, thumb + ring finger = up
   const down = pinched(lm, 12, hand, downOn);
   const up = pinched(lm, 16, hand, upOn);
-  if (down) window.scrollBy(0, SCROLL_SPEED);
-  if (up) window.scrollBy(0, -SCROLL_SPEED);
+  if (down) scrollPage(SCROLL_SPEED, x, y);
+  if (up) scrollPage(-SCROLL_SPEED, x, y);
+  cursor.style.borderColor = down || up ? "#00aaff" : "#ffffff"; // blue ring = scrolling
   downOn = down; upOn = up;
 }
 
@@ -85,3 +100,20 @@ const camera = new Camera(video, {
   facingMode: "user",
 });
 camera.start().catch((e) => (statusEl.textContent = "Dogoggora: " + e.message));
+
+// ----- Test area: 15 buttons to test click and scroll (you can delete this later) -----
+document.documentElement.style.overflowY = "auto";
+document.body.style.overflowY = "auto";
+document.body.style.height = "auto";
+const demo = document.createElement("div");
+demo.style.cssText =
+  "width:80%;max-width:420px;margin:40px auto 200px;display:flex;flex-direction:column;gap:20px;";
+for (let i = 1; i <= 15; i++) {
+  const b = document.createElement("button");
+  b.textContent = "Button " + i;
+  b.style.cssText =
+    "padding:22px;font-size:20px;border-radius:12px;border:2px solid #0ff;background:#062;color:#fff";
+  b.onclick = () => { b.textContent = "Button " + i + " tuqameera"; b.style.background = "#0a0"; };
+  demo.appendChild(b);
+}
+document.body.appendChild(demo);
