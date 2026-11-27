@@ -1,0 +1,18 @@
+
+const video = document.getElementById("camera");
+const status = document.getElementById("status");
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" }
+    });
+
+    video.srcObject = stream;
+    status.textContent = "Camera ON - Show your hand!";
+  } catch (error) {
+    status.textContent = "Camera permission denied!";
+  }
+}
+
+startCamera();
